@@ -2,6 +2,8 @@ package com.embarkx.blogapi;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,12 +17,16 @@ public class BlogController {
     private static List<String> posts = new ArrayList<>();
 
     @PostMapping
-    public String createPost(@RequestParam String title, @RequestParam String content) {
+    public ResponseEntity<String> createPost(@RequestParam String title, @RequestParam String content) {
         logger.info("Creating post with title: {} and content: {}", title, content);
+        if (title == null || title.trim().isEmpty()) {
+            logger.error("Title is empty or null");
+            throw new IllegalArgumentException("Title cannot be empty");
+        }
         String post = title + ":" + content;
         posts.add(post);
         logger.info("Post created: {}", post);
-        return "Post created";
+        return new ResponseEntity<>("Post created", HttpStatus.CREATED);
     }
 
     @GetMapping
@@ -67,5 +73,10 @@ public class BlogController {
         }
         logger.info("Total word count: {}", total);
         return "Total words: " + total;
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<String> handleIllegalArgumentException(IllegalArgumentException ex) {
+        return new ResponseEntity<>(ex.getMessage(), HttpStatus.BAD_REQUEST);
     }
 }
